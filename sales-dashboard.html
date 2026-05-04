@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SalesPro">
+<title>SalesPro — Sales Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060b18;
+    --surface: #0d1525;
+    --surface2: #111c30;
+    --border: #1e2d47;
+    --accent: #00d4ff;
+    --accent2: #7b61ff;
+    --accent3: #00ff9d;
+    --gold: #ffd700;
+    --warn: #ff6b35;
+    --text: #e8f0fe;
+    --muted: #6b82a0;
+    --success: #00c896;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; background:var(--bg); color:var(--text); font-family:var(--font-body); overflow-x:hidden; }
+
+  /* Animated background */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background: radial-gradient(ellipse 80% 50% at 20% 20%, rgba(0,212,255,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(123,97,255,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 50% at 50% 0%, rgba(0,255,157,0.03) 0%, transparent 50%);
+    pointer-events:none;
+  }
+
+  /* LAYOUT */
+  #app { position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, rgba(13,21,37,0.98) 0%, rgba(17,28,48,0.98) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex; align-items:center; justify-content:space-between;
+    position: sticky; top:0; z-index:100;
+    backdrop-filter: blur(20px);
+  }
+  .logo { display:flex; align-items:center; gap:10px; }
+  .logo-icon {
+    width:36px; height:36px; border-radius:8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+  }
+  .logo-text { font-family:var(--font-display); font-weight:800; font-size:1.2rem; letter-spacing:-0.5px; }
+  .logo-sub { font-family:var(--font-mono); font-size:0.6rem; color:var(--accent); letter-spacing:2px; text-transform:uppercase; }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display:flex; gap:4px;
+    background:rgba(255,255,255,0.04);
+    border-radius:10px; padding:4px;
+  }
+  .nav-tab {
+    padding:6px 12px; border-radius:7px; border:none;
+    font-family:var(--font-body); font-size:0.78rem; font-weight:500;
+    cursor:pointer; transition:all 0.2s;
+    color:var(--muted); background:transparent;
+  }
+  .nav-tab.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color:#000; font-weight:700;
+  }
+
+  /* PAGES */
+  .page { display:none; padding:20px; animation: fadeIn 0.3s ease; }
+  .page.active { display:block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+  /* CARDS */
+  .card {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 0.75rem; font-weight:700;
+    text-transform:uppercase; letter-spacing:2px;
+    color: var(--accent); margin-bottom:16px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card-title::before { content:''; width:3px; height:14px; background:var(--accent); border-radius:2px; display:block; }
+
+  /* STATS ROW */
+  .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+  .stat-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius:10px; padding:14px 12px; text-align:center;
+  }
+  .stat-val { font-family:var(--font-mono); font-size:1.1rem; font-weight:500; color:var(--accent3); }
+  .stat-lbl { font-size:0.65rem; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:1px; }
+
+  /* FORM */
+  .form-group { margin-bottom:14px; }
+  label { font-size:0.72rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:6px; }
+  input, select {
+    width:100%; padding:11px 14px; border-radius:8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color:var(--text); font-family:var(--font-mono); font-size:0.9rem;
+    outline:none; transition:all 0.2s;
+  }
+  input:focus, select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,212,255,0.1); }
+  select option { background:#0d1525; }
+
+  /* PRICE GRID */
+  .price-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  /* BUTTONS */
+  .btn {
+    padding:12px 20px; border-radius:9px; border:none;
+    font-family:var(--font-display); font-weight:700;
+    font-size:0.85rem; letter-spacing:0.5px;
+    cursor:pointer; transition:all 0.2s; width:100%;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    color:#000;
+  }
+  .btn-primary:active { transform:scale(0.97); opacity:0.9; }
+  .btn-danger {
+    background: rgba(255,107,53,0.15); border:1px solid rgba(255,107,53,0.3);
+    color:var(--warn);
+  }
+  .btn-success {
+    background: linear-gradient(135deg, var(--success), #00a876);
+    color:#000;
+  }
+  .btn-sm { padding:7px 14px; width:auto; font-size:0.75rem; }
+
+  /* TABLE */
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:10px; }
+  table { width:100%; border-collapse:separate; border-spacing:0; font-family:var(--font-mono); font-size:0.78rem; }
+  th {
+    background: rgba(0,212,255,0.08);
+    color:var(--accent); font-size:0.65rem;
+    text-transform:uppercase; letter-spacing:1.5px;
+    padding:10px 12px; text-align:center;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  th:first-child { text-align:left; border-radius:8px 0 0 0; }
+  th:last-child { border-radius:0 8px 0 0; }
+  td {
+    padding:9px 12px; text-align:center;
+    border-bottom: 1px solid rgba(30,45,71,0.5);
+    color:var(--text); white-space:nowrap;
+  }
+  td:first-child { text-align:left; font-weight:500; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(0,212,255,0.04); }
+  .total-row td {
+    background: rgba(0,255,157,0.06);
+    color:var(--accent3); font-weight:700;
+    border-top:2px solid rgba(0,255,157,0.2);
+    border-bottom:none;
+  }
+  .grand-row td {
+    background: linear-gradient(90deg, rgba(123,97,255,0.15), rgba(0,212,255,0.1));
+    color:var(--gold); font-weight:700; font-size:0.9rem;
+    border-top:2px solid var(--gold);
+  }
+  .price-badge {
+    display:inline-block; padding:2px 7px; border-radius:4px;
+    font-size:0.65rem; font-weight:700;
+    background:rgba(255,215,0,0.12); color:var(--gold);
+    border:1px solid rgba(255,215,0,0.25);
+  }
+
+  /* MONTH PICKER */
+  .month-nav { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .month-btn {
+    width:36px; height:36px; border-radius:8px; border:1px solid var(--border);
+    background:rgba(255,255,255,0.04); color:var(--text);
+    font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .month-display {
+    flex:1; text-align:center; font-family:var(--font-display);
+    font-weight:700; font-size:1rem; letter-spacing:1px;
+  }
+
+  /* SHOP CHIPS */
+  .shop-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .chip {
+    padding:6px 14px; border-radius:20px; font-size:0.75rem; font-weight:600;
+    border:1px solid var(--border); cursor:pointer; transition:all 0.2s;
+    background:rgba(255,255,255,0.03); color:var(--muted);
+  }
+  .chip.active { background:rgba(0,212,255,0.15); border-color:var(--accent); color:var(--accent); }
+  .chip.del-chip {
+    background:rgba(255,107,53,0.1); border-color:rgba(255,107,53,0.3);
+    color:var(--warn); font-size:0.65rem; padding:4px 10px;
+  }
+
+  /* ENTRY LIST */
+  .entry-item {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:11px 14px; border-radius:8px; margin-bottom:8px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--border);
+    transition:all 0.2s;
+  }
+  .entry-date { font-family:var(--font-mono); font-size:0.8rem; color:var(--accent); }
+  .entry-info { font-size:0.78rem; color:var(--muted); }
+  .entry-amt { font-family:var(--font-mono); font-weight:600; color:var(--accent3); }
+
+  /* TOAST */
+  #toast {
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--surface2); border:1px solid var(--accent);
+    padding:10px 20px; border-radius:30px;
+    font-size:0.8rem; font-family:var(--font-mono);
+    opacity:0; transition:all 0.3s; z-index:999; white-space:nowrap;
+    box-shadow:0 4px 24px rgba(0,212,255,0.2);
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position:fixed; bottom:0; left:0; right:0;
+    background: rgba(6,11,24,0.97);
+    border-top:1px solid var(--border);
+    display:flex; padding:8px 0 20px;
+    z-index:100; backdrop-filter:blur(20px);
+  }
+  .bnav-item {
+    flex:1; display:flex; flex-direction:column; align-items:center;
+    gap:4px; padding:6px; cursor:pointer;
+    border:none; background:transparent;
+  }
+  .bnav-icon { font-size:1.4rem; transition:transform 0.2s; }
+  .bnav-label { font-size:0.6rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+  .bnav-item.active .bnav-icon { transform:scale(1.15); }
+  .bnav-item.active .bnav-label { color:var(--accent); }
+
+  .content-pad { padding-bottom: 100px; }
+
+  /* MANAGE SHOPS */
+  .shop-row {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 14px; border-radius:8px; margin-bottom:8px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--border);
+  }
+  .shop-name-text { font-weight:600; font-size:0.9rem; }
+  .shop-meta { font-size:0.7rem; color:var(--muted); }
+
+  /* EMPTY STATE */
+  .empty { text-align:center; padding:40px 20px; color:var(--muted); }
+  .empty-icon { font-size:3rem; margin-bottom:12px; opacity:0.4; }
+  .empty-text { font-size:0.85rem; }
+
+  /* MONTH SUMMARY */
+  .summary-header {
+    display:flex; align-items:center; gap:12px; margin-bottom:20px;
+  }
+  .summary-shop-name {
+    font-family:var(--font-display); font-weight:800; font-size:1.3rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .amnt-pos { color:var(--accent3); }
+  .amnt-0 { color:var(--muted); }
+
+  .paise-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .paise-pill {
+    padding:3px 8px; border-radius:20px; font-family:var(--font-mono); font-size:0.65rem;
+    background:rgba(255,255,255,0.05); border:1px solid var(--border);
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; height:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  /* PWA INSTALL BANNER */
+  #install-banner {
+    display:none; margin-bottom:16px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(123,97,255,0.1));
+    border:1px solid rgba(0,212,255,0.3); border-radius:var(--radius);
+    padding:14px 16px;
+    align-items:center; gap:12px;
+  }
+  #install-banner.show { display:flex; }
+
+  /* SECTION DIVIDER */
+  .divider { height:1px; background:var(--border); margin:16px 0; }
+
+  .highlight { color:var(--gold); }
+  .text-right { text-align:right !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📊</div>
+      <div>
+        <div class="logo-text">SalesPro</div>
+        <div class="logo-sub">Daily Tracker</div>
+      </div>
+    </div>
+    <div class="nav-tabs" id="topNav" style="display:none">
+      <!-- hidden on mobile, using bottom nav -->
+    </div>
+  </header>
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner" style="margin:12px 20px 0;display:none">
+    <span style="font-size:1.5rem">📱</span>
+    <div style="flex:1">
+      <div style="font-weight:700;font-size:0.85rem">Install as App</div>
+      <div style="font-size:0.72rem;color:var(--muted)">Works offline · Saves to phone</div>
+    </div>
+    <button class="btn btn-primary btn-sm" id="installBtn">Install</button>
+  </div>
+
+  <!-- PAGE: ENTRY -->
+  <div class="page active content-pad" id="page-entry">
+    <div style="margin-bottom:16px">
+      <div style="font-family:var(--font-display);font-weight:800;font-size:1.4rem;" id="entryDateDisplay">Today</div>
+      <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--muted)" id="entryDateSub"></div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-grid" id="todayStats">
+      <div class="stat-box">
+        <div class="stat-val" id="statShops">0</div>
+        <div class="stat-lbl">Shops</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statUnits">0</div>
+        <div class="stat-lbl">Units Today</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statAmt">₹0</div>
+        <div class="stat-lbl">Today's Total</div>
+      </div>
+    </div>
+
+    <!-- Entry Form -->
+    <div class="card">
+      <div class="card-title">Add Daily Entry</div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="entryDate">
+      </div>
+      <div class="form-group">
+        <label>Shop</label>
+        <select id="entryShop">
+          <option value="">— Select Shop —</option>
+        </select>
+      </div>
+      <div class="price-grid">
+        <div class="form-group">
+          <label>50 Paise Units</label>
+          <input type="number" id="qty50" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>₹1 Units</label>
+          <input type="number" id="qty100" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>₹1.50 Units</label>
+          <input type="number" id="qty150" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>₹2 Units</label>
+          <input type="number" id="qty200" placeholder="0" min="0">
+        </div>
+      </div>
+      <div id="previewCalc" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:8px;background:rgba(0,255,157,0.07);border:1px solid rgba(0,255,157,0.2)">
+        <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--muted)">Preview</div>
+        <div style="font-family:var(--font-mono);font-size:1rem;color:var(--accent3)" id="previewAmt"></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveEntry()">💾 Save Entry</button>
+    </div>
+
+    <!-- Today's Entries -->
+    <div class="card">
+      <div class="card-title">Recent Entries</div>
+      <div id="todayEntries"><div class="empty"><div class="empty-icon">📝</div><div class="empty-text">No entries yet today</div></div></div>
+    </div>
+  </div>
+
+  <!-- PAGE: REPORT -->
+  <div class="page content-pad" id="page-report">
+    <div class="month-nav">
+      <button class="month-btn" onclick="changeMonth(-1)">◀</button>
+      <div class="month-display" id="reportMonthDisplay"></div>
+      <button class="month-btn" onclick="changeMonth(1)">▶</button>
+    </div>
+
+    <!-- Grand Total Banner -->
+    <div class="card" style="background:linear-gradient(135deg,rgba(255,215,0,0.08),rgba(123,97,255,0.08));border-color:rgba(255,215,0,0.25)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase">Monthly Grand Total</div>
+          <div style="font-family:var(--font-display);font-weight:800;font-size:2rem;color:var(--gold)" id="grandTotalDisplay">₹0.00</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:2rem">🏆</div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted)" id="totalUnitsDisplay">0 units</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per Shop Summary -->
+    <div class="card">
+      <div class="card-title">Shop-wise Breakdown</div>
+      <div id="shopBreakdown"></div>
+    </div>
+
+    <!-- Monthly Data Table -->
+    <div class="card">
+      <div class="card-title">Daily Detail Table</div>
+      <div style="margin-bottom:12px">
+        <label>Select Shop</label>
+        <select id="reportShopFilter" onchange="renderDetailTable()">
+          <option value="all">All Shops</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table id="detailTable">
+          <thead id="detailHead"></thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: SHOPS -->
+  <div class="page content-pad" id="page-shops">
+    <div class="card">
+      <div class="card-title">Add New Shop</div>
+      <div class="form-group">
+        <label>Shop Name</label>
+        <input type="text" id="newShopName" placeholder="e.g. Sharma General Store">
+      </div>
+      <button class="btn btn-primary" onclick="addShop()">➕ Add Shop</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Manage Shops</div>
+      <div id="shopList"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: SETTINGS -->
+  <div class="page content-pad" id="page-settings">
+    <div class="card">
+      <div class="card-title">Price Configuration</div>
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:14px">Prices are fixed at system standard rates.</p>
+      <div class="price-grid">
+        <div class="stat-box"><div class="stat-val">50p</div><div class="stat-lbl">Tier 1</div></div>
+        <div class="stat-box"><div class="stat-val">₹1</div><div class="stat-lbl">Tier 2</div></div>
+        <div class="stat-box"><div class="stat-val">₹1.50</div><div class="stat-lbl">Tier 3</div></div>
+        <div class="stat-box"><div class="stat-val">₹2</div><div class="stat-lbl">Tier 4</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Data Management</div>
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:14px">All data stored locally on your device.</p>
+      <button class="btn btn-success" onclick="exportData()" style="margin-bottom:10px">📤 Export Data (JSON)</button>
+      <div class="divider"></div>
+      <button class="btn" style="background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.3);color:var(--warn);margin-top:10px" onclick="clearAllData()">🗑️ Clear All Data</button>
+    </div>
+    <div class="card">
+      <div class="card-title">About</div>
+      <div style="font-size:0.8rem;color:var(--muted);line-height:1.7">
+        <div>📱 <strong style="color:var(--text)">Works offline</strong> — no internet needed</div>
+        <div>💾 <strong style="color:var(--text)">Local storage</strong> — data stays on your phone</div>
+        <div>📊 <strong style="color:var(--text)">Daily entries</strong> — track every transaction</div>
+        <div>🏪 <strong style="color:var(--text)">Multi-shop</strong> — manage unlimited shops</div>
+        <div style="margin-top:12px;font-size:0.7rem;color:var(--border)">SalesPro v1.0 · Install via browser menu</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="bnav-item active" onclick="showPage('entry',this)">
+      <span class="bnav-icon">✏️</span>
+      <span class="bnav-label">Entry</span>
+    </button>
+    <button class="bnav-item" onclick="showPage('report',this)">
+      <span class="bnav-icon">📊</span>
+      <span class="bnav-label">Report</span>
+    </button>
+    <button class="bnav-item" onclick="showPage('shops',this)">
+      <span class="bnav-icon">🏪</span>
+      <span class="bnav-label">Shops</span>
+    </button>
+    <button class="bnav-item" onclick="showPage('settings',this)">
+      <span class="bnav-icon">⚙️</span>
+      <span class="bnav-label">Settings</span>
+    </button>
+  </nav>
+</div>
+<div id="toast"></div>
+
+<script>
+// ===================== DATA LAYER =====================
+const DB_KEY = 'salespro_data';
+const PRICES = { p50: 0.5, p100: 1, p150: 1.5, p200: 2 };
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY)) || { shops:[], entries:[] }; }
+  catch(e) { return { shops:[], entries:[] }; }
+}
+function saveData(data) {
+  localStorage.setItem(DB_KEY, JSON.stringify(data));
+}
+
+let db = loadData();
+let reportMonth = new Date(); // current month being viewed
+
+// ===================== NAVIGATION =====================
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name === 'entry') renderEntryPage();
+  if(name === 'report') renderReport();
+  if(name === 'shops') renderShops();
+}
+
+// ===================== ENTRY PAGE =====================
+function renderEntryPage() {
+  const today = new Date();
+  const dateStr = today.toISOString().slice(0,10);
+  document.getElementById('entryDate').value = dateStr;
+  document.getElementById('entryDateDisplay').textContent = today.toLocaleDateString('en-IN', {weekday:'long'});
+  document.getElementById('entryDateSub').textContent = today.toLocaleDateString('en-IN', {day:'numeric',month:'long',year:'numeric'});
+  populateShopDropdown('entryShop');
+  renderTodayStats(dateStr);
+  renderRecentEntries();
+}
+
+function populateShopDropdown(selectId) {
+  const sel = document.getElementById(selectId);
+  const val = sel.value;
+  sel.innerHTML = '<option value="">— Select Shop —</option>';
+  db.shops.forEach(s => { sel.innerHTML += `<option value="${s.id}">${s.name}</option>`; });
+  sel.value = val;
+}
+
+function renderTodayStats(dateStr) {
+  const todayEntries = db.entries.filter(e => e.date === dateStr);
+  const totalUnits = todayEntries.reduce((s,e) => s + e.q50 + e.q100 + e.q150 + e.q200, 0);
+  const totalAmt = todayEntries.reduce((s,e) => s + calcAmt(e), 0);
+  const shopCount = [...new Set(todayEntries.map(e => e.shopId))].length;
+  document.getElementById('statShops').textContent = shopCount;
+  document.getElementById('statUnits').textContent = totalUnits;
+  document.getElementById('statAmt').textContent = '₹' + totalAmt.toFixed(2);
+}
+
+function renderRecentEntries() {
+  const container = document.getElementById('todayEntries');
+  const sorted = [...db.entries].sort((a,b) => b.date.localeCompare(a.date) || b.ts - a.ts).slice(0,20);
+  if(!sorted.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📝</div><div class="empty-text">No entries yet</div></div>';
+    return;
+  }
+  container.innerHTML = sorted.map(e => {
+    const shop = db.shops.find(s => s.id === e.shopId);
+    const amt = calcAmt(e);
+    const units = e.q50+e.q100+e.q150+e.q200;
+    return `<div class="entry-item">
+      <div>
+        <div class="entry-date">${formatDate(e.date)}</div>
+        <div class="entry-info">${shop ? shop.name : 'Unknown'} · ${units} units</div>
+        <div class="paise-row">
+          ${e.q50 ? `<span class="paise-pill">50p×${e.q50}</span>` : ''}
+          ${e.q100 ? `<span class="paise-pill">₹1×${e.q100}</span>` : ''}
+          ${e.q150 ? `<span class="paise-pill">₹1.5×${e.q150}</span>` : ''}
+          ${e.q200 ? `<span class="paise-pill">₹2×${e.q200}</span>` : ''}
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="entry-amt">₹${amt.toFixed(2)}</div>
+        <button class="btn btn-danger btn-sm" style="margin-top:6px" onclick="deleteEntry('${e.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Live preview
+['qty50','qty100','qty150','qty200'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updatePreview);
+});
+function updatePreview() {
+  const q50 = +document.getElementById('qty50').value||0;
+  const q100 = +document.getElementById('qty100').value||0;
+  const q150 = +document.getElementById('qty150').value||0;
+  const q200 = +document.getElementById('qty200').value||0;
+  const total = q50*0.5 + q100*1 + q150*1.5 + q200*2;
+  const units = q50+q100+q150+q200;
+  const preview = document.getElementById('previewCalc');
+  if(units > 0) {
+    preview.style.display = 'block';
+    document.getElementById('previewAmt').textContent =
+      `${units} units = ₹${total.toFixed(2)}`;
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+function saveEntry() {
+  const date = document.getElementById('entryDate').value;
+  const shopId = document.getElementById('entryShop').value;
+  const q50 = +document.getElementById('qty50').value||0;
+  const q100 = +document.getElementById('qty100').value||0;
+  const q150 = +document.getElementById('qty150').value||0;
+  const q200 = +document.getElementById('qty200').value||0;
+  if(!date) { toast('⚠️ Please select a date'); return; }
+  if(!shopId) { toast('⚠️ Please select a shop'); return; }
+  if(q50+q100+q150+q200 === 0) { toast('⚠️ Enter at least one unit'); return; }
+  const entry = { id: Date.now().toString(), shopId, date, q50, q100, q150, q200, ts: Date.now() };
+  db.entries.push(entry);
+  saveData(db);
+  // reset quantities
+  ['qty50','qty100','qty150','qty200'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('previewCalc').style.display='none';
+  toast('✅ Entry saved!');
+  renderEntryPage();
+}
+
+function deleteEntry(id) {
+  if(!confirm('Delete this entry?')) return;
+  db.entries = db.entries.filter(e => e.id !== id);
+  saveData(db);
+  renderEntryPage();
+  toast('🗑️ Entry deleted');
+}
+
+// ===================== REPORT PAGE =====================
+function renderReport() {
+  const label = reportMonth.toLocaleDateString('en-IN', {month:'long', year:'numeric'});
+  document.getElementById('reportMonthDisplay').textContent = label;
+  populateReportFilter();
+  renderShopBreakdown();
+  renderDetailTable();
+}
+
+function changeMonth(dir) {
+  reportMonth = new Date(reportMonth.getFullYear(), reportMonth.getMonth() + dir, 1);
+  renderReport();
+}
+
+function getMonthEntries() {
+  const y = reportMonth.getFullYear();
+  const m = reportMonth.getMonth();
+  return db.entries.filter(e => {
+    const d = new Date(e.date);
+    return d.getFullYear() === y && d.getMonth() === m;
+  });
+}
+
+function populateReportFilter() {
+  const sel = document.getElementById('reportShopFilter');
+  const val = sel.value;
+  sel.innerHTML = '<option value="all">All Shops</option>';
+  db.shops.forEach(s => sel.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+  sel.value = val || 'all';
+}
+
+function renderShopBreakdown() {
+  const entries = getMonthEntries();
+  const grandTotal = entries.reduce((s,e) => s + calcAmt(e), 0);
+  const grandUnits = entries.reduce((s,e) => s + e.q50+e.q100+e.q150+e.q200, 0);
+  document.getElementById('grandTotalDisplay').textContent = '₹' + grandTotal.toFixed(2);
+  document.getElementById('totalUnitsDisplay').textContent = grandUnits + ' total units';
+
+  const container = document.getElementById('shopBreakdown');
+  if(!db.shops.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><div class="empty-text">Add shops to see breakdown</div></div>';
+    return;
+  }
+  container.innerHTML = db.shops.map(shop => {
+    const shopEntries = entries.filter(e => e.shopId === shop.id);
+    const amt = shopEntries.reduce((s,e) => s + calcAmt(e), 0);
+    const units = shopEntries.reduce((s,e) => s + e.q50+e.q100+e.q150+e.q200, 0);
+    const pct = grandTotal > 0 ? (amt/grandTotal*100).toFixed(1) : 0;
+    const q50 = shopEntries.reduce((s,e)=>s+e.q50,0);
+    const q100 = shopEntries.reduce((s,e)=>s+e.q100,0);
+    const q150 = shopEntries.reduce((s,e)=>s+e.q150,0);
+    const q200 = shopEntries.reduce((s,e)=>s+e.q200,0);
+    return `<div class="shop-row" style="flex-direction:column;align-items:flex-start;gap:8px">
+      <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
+        <div>
+          <div class="shop-name-text">${shop.name}</div>
+          <div class="shop-meta">${units} units · ${pct}% of monthly</div>
+        </div>
+        <div class="entry-amt" style="font-size:1.1rem">₹${amt.toFixed(2)}</div>
+      </div>
+      <div class="paise-row">
+        ${q50 ? `<span class="paise-pill">50p: ${q50}u = ₹${(q50*0.5).toFixed(2)}</span>` : ''}
+        ${q100 ? `<span class="paise-pill">₹1: ${q100}u = ₹${(q100*1).toFixed(2)}</span>` : ''}
+        ${q150 ? `<span class="paise-pill">₹1.5: ${q150}u = ₹${(q150*1.5).toFixed(2)}</span>` : ''}
+        ${q200 ? `<span class="paise-pill">₹2: ${q200}u = ₹${(q200*2).toFixed(2)}</span>` : ''}
+      </div>
+      <div style="width:100%;height:4px;background:var(--border);border-radius:2px">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width 0.4s"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDetailTable() {
+  const shopFilter = document.getElementById('reportShopFilter').value;
+  let shopsToShow = shopFilter === 'all' ? db.shops : db.shops.filter(s => s.id === shopFilter);
+  const entries = getMonthEntries();
+
+  // Get all dates in month
+  const y = reportMonth.getFullYear();
+  const m = reportMonth.getMonth();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const allDates = Array.from({length:daysInMonth}, (_,i) => {
+    const d = i+1;
+    return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }).filter(d => {
+    // only show dates that have entries
+    return entries.some(e => e.date === d && (shopFilter === 'all' || e.shopId === shopFilter));
+  });
+
+  if(!allDates.length || !shopsToShow.length) {
+    document.getElementById('detailHead').innerHTML = '';
+    document.getElementById('detailBody').innerHTML = '<tr><td colspan="20" style="text-align:center;color:var(--muted);padding:30px">No data for this month</td></tr>';
+    return;
+  }
+
+  // Header
+  let headHtml = '<tr><th>Date</th>';
+  shopsToShow.forEach(s => headHtml += `<th colspan="5">${s.name}</th>`);
+  headHtml += '<th>Day Total</th></tr>';
+  headHtml += '<tr><th></th>';
+  shopsToShow.forEach(() => headHtml += '<th>50p</th><th>₹1</th><th>₹1.5</th><th>₹2</th><th>Amt</th>');
+  headHtml += '<th></th></tr>';
+  document.getElementById('detailHead').innerHTML = headHtml;
+
+  // Body
+  let bodyHtml = '';
+  let shopTotals = {};
+  shopsToShow.forEach(s => shopTotals[s.id] = {q50:0,q100:0,q150:0,q200:0,amt:0});
+  let grandDayTotal = 0;
+
+  allDates.forEach(date => {
+    let rowAmt = 0;
+    let rowHtml = `<tr><td style="font-family:var(--font-mono);font-size:0.75rem">${formatDateShort(date)}</td>`;
+    shopsToShow.forEach(shop => {
+      const dayEntries = entries.filter(e => e.date === date && e.shopId === shop.id);
+      const q50 = dayEntries.reduce((s,e)=>s+e.q50,0);
+      const q100 = dayEntries.reduce((s,e)=>s+e.q100,0);
+      const q150 = dayEntries.reduce((s,e)=>s+e.q150,0);
+      const q200 = dayEntries.reduce((s,e)=>s+e.q200,0);
+      const amt = q50*0.5 + q100 + q150*1.5 + q200*2;
+      shopTotals[shop.id].q50 += q50;
+      shopTotals[shop.id].q100 += q100;
+      shopTotals[shop.id].q150 += q150;
+      shopTotals[shop.id].q200 += q200;
+      shopTotals[shop.id].amt += amt;
+      rowAmt += amt;
+      rowHtml += `<td class="${q50?'amnt-pos':'amnt-0'}">${q50||'-'}</td>`;
+      rowHtml += `<td class="${q100?'amnt-pos':'amnt-0'}">${q100||'-'}</td>`;
+      rowHtml += `<td class="${q150?'amnt-pos':'amnt-0'}">${q150||'-'}</td>`;
+      rowHtml += `<td class="${q200?'amnt-pos':'amnt-0'}">${q200||'-'}</td>`;
+      rowHtml += `<td style="color:var(--accent3);font-weight:600">${amt>0?'₹'+amt.toFixed(2):'-'}</td>`;
+    });
+    grandDayTotal += rowAmt;
+    rowHtml += `<td style="color:var(--gold);font-weight:700">${rowAmt>0?'₹'+rowAmt.toFixed(2):'-'}</td></tr>`;
+    bodyHtml += rowHtml;
+  });
+
+  // Monthly Totals Row
+  bodyHtml += '<tr class="total-row"><td>📊 TOTAL</td>';
+  shopsToShow.forEach(shop => {
+    const t = shopTotals[shop.id];
+    bodyHtml += `<td>${t.q50||'-'}</td><td>${t.q100||'-'}</td><td>${t.q150||'-'}</td><td>${t.q200||'-'}</td>`;
+    bodyHtml += `<td>₹${t.amt.toFixed(2)}</td>`;
+  });
+  bodyHtml += `<td>₹${grandDayTotal.toFixed(2)}</td></tr>`;
+
+  // Grand Total Row
+  bodyHtml += '<tr class="grand-row"><td>🏆 GRAND TOTAL</td>';
+  shopsToShow.forEach(shop => {
+    bodyHtml += `<td colspan="5">₹${shopTotals[shop.id].amt.toFixed(2)}</td>`;
+  });
+  bodyHtml += `<td>₹${grandDayTotal.toFixed(2)}</td></tr>`;
+
+  document.getElementById('detailBody').innerHTML = bodyHtml;
+}
+
+// ===================== SHOPS PAGE =====================
+function renderShops() {
+  const container = document.getElementById('shopList');
+  if(!db.shops.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><div class="empty-text">No shops yet. Add your first shop!</div></div>';
+    return;
+  }
+  container.innerHTML = db.shops.map(shop => {
+    const count = db.entries.filter(e => e.shopId === shop.id).length;
+    return `<div class="shop-row">
+      <div>
+        <div class="shop-name-text">${shop.name}</div>
+        <div class="shop-meta">${count} entries recorded</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteShop('${shop.id}')">Delete</button>
+    </div>`;
+  }).join('');
+}
+
+function addShop() {
+  const name = document.getElementById('newShopName').value.trim();
+  if(!name) { toast('⚠️ Enter shop name'); return; }
+  if(db.shops.find(s => s.name.toLowerCase() === name.toLowerCase())) { toast('⚠️ Shop already exists'); return; }
+  db.shops.push({ id: Date.now().toString(), name, createdAt: Date.now() });
+  saveData(db);
+  document.getElementById('newShopName').value = '';
+  renderShops();
+  toast('✅ Shop added: ' + name);
+}
+
+function deleteShop(id) {
+  const shop = db.shops.find(s => s.id === id);
+  if(!confirm(`Delete "${shop.name}"? All its entries will also be deleted.`)) return;
+  db.shops = db.shops.filter(s => s.id !== id);
+  db.entries = db.entries.filter(e => e.shopId !== id);
+  saveData(db);
+  renderShops();
+  toast('🗑️ Shop deleted');
+}
+
+// ===================== SETTINGS =====================
+function exportData() {
+  const json = JSON.stringify(db, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `salespro_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('📤 Data exported!');
+}
+
+function clearAllData() {
+  if(!confirm('This will delete ALL data including shops and entries. Are you sure?')) return;
+  if(!confirm('Last chance — this cannot be undone!')) return;
+  db = { shops:[], entries:[] };
+  saveData(db);
+  toast('🗑️ All data cleared');
+  renderEntryPage();
+}
+
+// ===================== HELPERS =====================
+function calcAmt(e) {
+  return e.q50*0.5 + e.q100*1 + e.q150*1.5 + e.q200*2;
+}
+function formatDate(d) {
+  return new Date(d).toLocaleDateString('en-IN', {day:'numeric',month:'short'});
+}
+function formatDateShort(d) {
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-IN', {day:'2-digit',month:'short'});
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===================== PWA =====================
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  banner.style.display = 'flex';
+});
+document.getElementById('installBtn')?.addEventListener('click', () => {
+  if(deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(r => {
+      if(r.outcome === 'accepted') toast('📱 App installed!');
+      deferredPrompt = null;
+      document.getElementById('install-banner').style.display='none';
+    });
+  }
+});
+
+// Register Service Worker for offline
+if('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'salespro-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./'))));
+    });
+  `;
+  const blob = new Blob([swCode], {type:'application/javascript'});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ===================== INIT =====================
+renderEntryPage();
+</script>
+</body>
+</html>
